@@ -244,9 +244,9 @@ npm run start:http     # http://localhost:8080
 
 | Channel | Status | Remaining step |
 | --- | --- | --- |
-| GitHub `joviseo/k-saju-mcp` | Local git repo committed, **not pushed** | User confirms → create public repo & push |
+| GitHub `joviseo/k-saju-mcp` | ✅ **Public** — pushed to `main` (https://github.com/joviseo/k-saju-mcp) | — |
 | npm `k-saju-mcp` | Source ready (`bin`, `files`, `prepare`) | `npm login && npm publish` |
-| Smithery | `smithery.yaml` ready | Publish via Smithery GitHub/dashboard → needs public GitHub repo (or published npm) |
+| Smithery | `smithery.yaml` ready | Publish via Smithery GitHub/dashboard from the public repo (or published npm) |
 | Glama | `glama.json` + `Dockerfile` ready | Claim listing on glama.ai (GitHub login as `joviseo`) |
 | RapidAPI | `openapi.json` ready | Deploy `node dist/http.js` on a host (e.g. `api.sa-ju.co.kr`), create RapidAPI API from the OpenAPI spec |
 
