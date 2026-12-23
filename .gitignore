@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+
+# build output (rebuilt by `npm run build`)
+dist/
+
+# logs & coverage
+*.log
+npm-debug.log*
+coverage/
+.vitest/
+
+# environment
+.env
+.env.*
+!.env.example
+
+# editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# temporary
+tmp/
+*.tsbuildinfo

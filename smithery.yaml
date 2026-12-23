@@ -1,0 +1,16 @@
+# Smithery configuration — https://smithery.ai/docs/build/project-config
+#
+# K-Saju MCP runs over stdio and needs no API key or secrets, so the config
+# schema is empty. Smithery launches it with `npx -y k-saju-mcp` once the
+# package is published to npm (or `npx -y github:joviseo/k-saju-mcp` before then).
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties: {}
+    additionalProperties: false
+  commandFunction: |-
+    (config) => ({
+      command: 'npx',
+      args: ['-y', 'k-saju-mcp']
+    })

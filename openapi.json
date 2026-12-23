@@ -1,0 +1,645 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "K-Saju API",
+    "version": "0.1.0",
+    "description": "Deterministic Korean Saju (사주팔자 / Four Pillars) and Zi Wei Dou Shu (자미두수) API — the REST surface of the K-Saju MCP server. Every response is localized in Korean (KO), Hanja (漢字) and English (EN). No LLM is used: the same request always returns the same response. Ready for registration on RapidAPI (api.sa-ju.co.kr) or self-hosting via `node dist/http.js`.",
+    "license": {
+      "name": "MIT",
+      "url": "https://github.com/joviseo/k-saju-mcp/blob/main/LICENSE"
+    },
+    "contact": {
+      "name": "사주풀이 조도령 (Korean Saju service)",
+      "url": "https://www.sa-ju.co.kr"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Local server (`npm run start:http`)"
+    },
+    {
+      "url": "https://api.sa-ju.co.kr",
+      "description": "Planned hosted endpoint (not yet deployed)"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Saju",
+      "description": "사주팔자 (Four Pillars of Destiny) calculations"
+    },
+    {
+      "name": "Ziwei",
+      "description": "자미두수 (Zi Wei Dou Shu) natal chart"
+    },
+    {
+      "name": "Meta",
+      "description": "Health and reference data"
+    }
+  ],
+  "paths": {
+    "/v1/saju/chart": {
+      "post": {
+        "tags": ["Saju"],
+        "operationId": "calculateSajuChart",
+        "summary": "Calculate a full Korean Saju chart (사주팔자)",
+        "description": "Returns year/month/day/hour pillars (천간·지지 with KO/EN/Hanja), true solar time breakdown (longitude correction + equation of time), five-element distribution (오행 분포), ten gods (십성), hidden stems (지장간), twelve stages (12운성), eight major-luck pillars (대운), and the annual luck pillar (세운, default 2027 정미년 丁未).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SajuChartRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saju chart",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SajuChartResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/v1/saju/true-solar-time": {
+      "post": {
+        "tags": ["Saju"],
+        "operationId": "calculateTrueSolarTime",
+        "summary": "Calculate true solar time (진태양시)",
+        "description": "True solar time = civil time + longitude correction (4 minutes per degree from the standard meridian) + equation of time (NOAA approximation). Returns the breakdown, the resulting true solar time, day shift flag, the corresponding two-hour branch (시지) and KO/EN explanations.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TrueSolarTimeRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "True solar time report",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrueSolarTimeResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/v1/saju/compatibility": {
+      "post": {
+        "tags": ["Saju"],
+        "operationId": "calculateCompatibility",
+        "summary": "Calculate two-person compatibility (궁합)",
+        "description": "Deterministic relational score (0–100) of two natal charts: five-element complementarity, day-master relation, heavenly-stem combinations/clashes, earthly-branch six harmonies / three harmonies / clashes, with grade, tags and a full breakdown.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CompatibilityRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compatibility result",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CompatibilityResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/v1/saju/ziwei": {
+      "post": {
+        "tags": ["Ziwei"],
+        "operationId": "calculateZiweiChart",
+        "summary": "Calculate a Zi Wei Dou Shu natal chart (자미두수 명반)",
+        "description": "12 palaces (명궁·신궁 포함) with KO/Hanja/EN names, stars (major/minor/adjective) with brightness and four transformations (사화), soul star (명주), body star (신주), five-elements class (오행국), twelve growth stages and decade ranges.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/BirthInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Zi Wei Dou Shu chart",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ZiweiChartResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/v1/saju/annual-fortune": {
+      "post": {
+        "tags": ["Saju"],
+        "operationId": "getAnnualFortunePillar",
+        "summary": "Get the annual fortune pillar (세운) for a year",
+        "description": "Annual gan-zhi (default 2027 정미 丁未), stem/branch elements, the exact Li Chun (입춘) instant in CST and KST, the 12 monthly pillars of the year, and optional natal ten-god / twelve-stage / age / day-branch relation when birth details are supplied.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AnnualFortuneRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Annual fortune pillar",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AnnualFortuneResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "500": { "$ref": "#/components/responses/ServerError" }
+        }
+      }
+    },
+    "/v1/cities": {
+      "get": {
+        "tags": ["Meta"],
+        "operationId": "listCities",
+        "summary": "List birthplace city presets (longitude + UTC offset)",
+        "responses": {
+          "200": {
+            "description": "City presets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "cities": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/City" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": ["Meta"],
+        "operationId": "health",
+        "summary": "Health check",
+        "responses": {
+          "200": {
+            "description": "Service status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "type": "string", "example": "ok" },
+                    "service": { "type": "string", "example": "k-saju-mcp" },
+                    "version": { "type": "string", "example": "0.1.0" },
+                    "deterministic": { "type": "boolean", "example": true },
+                    "tools": { "type": "array", "items": { "type": "string" } },
+                    "endpoints": { "type": "array", "items": { "type": "string" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid input",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "Internal error",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "BirthInput": {
+        "type": "object",
+        "required": ["date", "time", "gender"],
+        "properties": {
+          "calendar": {
+            "type": "string",
+            "enum": ["solar", "lunar"],
+            "default": "solar",
+            "description": "\"solar\" (양력) or \"lunar\" (음력)."
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "example": "1995-02-05",
+            "description": "Birth date YYYY-MM-DD (solar, or lunar when calendar=\"lunar\"). Years 1900–2100."
+          },
+          "time": {
+            "type": "string",
+            "pattern": "^\\d{1,2}:\\d{2}$",
+            "example": "10:00",
+            "description": "Birth time HH:mm (24h), local civil time."
+          },
+          "gender": {
+            "type": "string",
+            "enum": ["male", "female"]
+          },
+          "lunarLeapMonth": {
+            "type": "boolean",
+            "default": false,
+            "description": "True when calendar=\"lunar\" and the month is a leap month (윤달)."
+          },
+          "city": {
+            "type": "string",
+            "example": "seoul",
+            "description": "City preset: seoul, busan, daegu, incheon, gwangju, daejeon, ulsan, sejong, suwon, jeju, chuncheon, gangneung, jeonju, cheongju, pohang, changwon, tokyo, osaka, beijing, shanghai, taipei, hong_kong, singapore, los_angeles, new_york, chicago, vancouver, toronto, london, paris, berlin, sydney, dubai, bangkok, hanoi, manila, utc."
+          },
+          "longitude": {
+            "type": "number",
+            "example": 126.978,
+            "description": "Longitude in degrees, east positive. Overrides city longitude; omit both to skip longitude correction."
+          },
+          "timezoneOffsetMinutes": {
+            "type": "integer",
+            "default": 540,
+            "description": "UTC offset of the civil time in minutes (KST=540). Defaults to the city preset offset or 540."
+          },
+          "applyTrueSolarTime": {
+            "type": "boolean",
+            "default": true,
+            "description": "Apply 진태양시 correction to the day/hour pillars."
+          },
+          "ziHourPolicy": {
+            "type": "string",
+            "enum": ["jo", "ya"],
+            "default": "jo",
+            "description": "23:00–23:59 handling: jo (조자시, day changes at 23:00) or ya (야자시, day pillar stays, hour uses next-day 子時)."
+          }
+        }
+      },
+      "SajuChartRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/BirthInput" },
+          {
+            "type": "object",
+            "properties": {
+              "annualYear": {
+                "type": "integer",
+                "default": 2027,
+                "description": "Target year for the annual luck pillar (세운)."
+              }
+            }
+          }
+        ]
+      },
+      "TrueSolarTimeRequest": {
+        "type": "object",
+        "required": ["date", "time"],
+        "properties": {
+          "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "example": "1995-02-05" },
+          "time": { "type": "string", "pattern": "^\\d{1,2}:\\d{2}$", "example": "10:00" },
+          "city": { "type": "string", "example": "seoul" },
+          "longitude": { "type": "number", "example": 126.978 },
+          "timezoneOffsetMinutes": { "type": "integer", "default": 540 },
+          "applyTrueSolarTime": { "type": "boolean", "default": true }
+        }
+      },
+      "CompatibilityRequest": {
+        "type": "object",
+        "required": ["personA", "personB"],
+        "properties": {
+          "personA": { "$ref": "#/components/schemas/BirthInput" },
+          "personB": { "$ref": "#/components/schemas/BirthInput" }
+        }
+      },
+      "AnnualFortuneRequest": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "default": 2027,
+            "example": 2027,
+            "description": "Gregorian year (1900–2100)."
+          },
+          "birth": {
+            "$ref": "#/components/schemas/BirthInput",
+            "description": "Optional birth details for natal ten-god / twelve-stage / age relation."
+          }
+        }
+      },
+      "LocalizedText": {
+        "type": "object",
+        "properties": {
+          "ko": { "type": "string" },
+          "en": { "type": "string" }
+        }
+      },
+      "LocalizedHanjaText": {
+        "type": "object",
+        "properties": {
+          "ko": { "type": "string" },
+          "hanja": { "type": "string" },
+          "en": { "type": "string" }
+        }
+      },
+      "Pillar": {
+        "type": "object",
+        "description": "One pillar: 천간 + 지지 with 십성, 지장간, 12운성, 순공.",
+        "properties": {
+          "label": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+          "ganZhi": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+          "gan": { "type": "object", "description": "Heavenly stem with element and yin/yang" },
+          "zhi": { "type": "object", "description": "Earthly branch with element, yin/yang, zodiac, hours" },
+          "tenGod": {
+            "type": "object",
+            "properties": {
+              "gan": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+              "zhi": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "stem": { "type": "object" },
+                    "tenGod": { "$ref": "#/components/schemas/LocalizedHanjaText" }
+                  }
+                }
+              }
+            }
+          },
+          "hiddenStems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "stem": { "type": "object" },
+                "tenGod": { "$ref": "#/components/schemas/LocalizedHanjaText" }
+              }
+            }
+          },
+          "twelveStage": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+          "xun": { "type": "object" },
+          "xunKong": { "type": "object" }
+        }
+      },
+      "TimeCorrection": {
+        "type": "object",
+        "properties": {
+          "applied": { "type": "boolean" },
+          "civilTime": { "type": "string", "example": "1995-02-05T10:00:00+09:00" },
+          "timezone": { "type": "string", "example": "KST (UTC+9, Asia/Seoul)" },
+          "standardMeridianDegrees": { "type": "number", "example": 135 },
+          "longitudeDegrees": { "type": "number", "nullable": true, "example": 126.978 },
+          "longitudeCorrectionMinutes": { "type": "number", "example": -32.09 },
+          "equationOfTimeMinutes": { "type": "number", "example": -13.68 },
+          "totalCorrectionMinutes": { "type": "number", "example": -45.77 },
+          "appliedCorrectionMinutes": { "type": "number", "example": -45.77 },
+          "localClockTime": { "type": "string", "example": "1995-02-05 09:14:13" },
+          "trueSolarTime": { "type": "string", "example": "1995-02-05 09:14:13" },
+          "trueSolarDate": { "type": "string", "example": "1995-02-05" },
+          "trueSolarTimeOfDay": { "type": "string", "example": "09:14:13" },
+          "dateShifted": { "type": "boolean" },
+          "trueSolarHourBranch": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+          "explanation": { "$ref": "#/components/schemas/LocalizedText" }
+        }
+      },
+      "SajuChartResponse": {
+        "type": "object",
+        "properties": {
+          "meta": { "type": "object", "description": "Engine name/version, deterministic=true, llmUsed=false" },
+          "input": { "type": "object" },
+          "timeCorrection": { "$ref": "#/components/schemas/TimeCorrection" },
+          "lunarDate": { "type": "object" },
+          "eightCharacters": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+          "pillars": {
+            "type": "object",
+            "properties": {
+              "year": { "$ref": "#/components/schemas/Pillar" },
+              "month": { "$ref": "#/components/schemas/Pillar" },
+              "day": { "$ref": "#/components/schemas/Pillar" },
+              "time": { "$ref": "#/components/schemas/Pillar" }
+            }
+          },
+          "dayMaster": { "type": "object" },
+          "fiveElements": {
+            "type": "object",
+            "properties": {
+              "surface": { "type": "object", "description": "Counts for wood/fire/earth/metal/water over the 8 characters" },
+              "yinYang": { "type": "object" },
+              "dominant": { "type": "array", "items": { "type": "string" } },
+              "lacking": { "type": "array", "items": { "type": "string" } }
+            }
+          },
+          "majorLuck": {
+            "type": "object",
+            "properties": {
+              "direction": { "type": "string", "enum": ["forward", "backward"] },
+              "startSolarDate": { "type": "string" },
+              "pillars": {
+                "type": "array",
+                "description": "8 major-luck pillars (대운)",
+                "items": { "type": "object" }
+              }
+            }
+          },
+          "annualLuck": { "$ref": "#/components/schemas/AnnualFortuneResponse" },
+          "notes": { "type": "array", "items": { "$ref": "#/components/schemas/LocalizedText" } }
+        }
+      },
+      "TrueSolarTimeResponse": {
+        "type": "object",
+        "properties": {
+          "meta": { "type": "object" },
+          "applied": { "type": "boolean" },
+          "civilTime": { "type": "string" },
+          "timezone": { "type": "string" },
+          "longitudeDegrees": { "type": "number", "nullable": true },
+          "longitudeCorrectionMinutes": { "type": "number" },
+          "equationOfTimeMinutes": { "type": "number" },
+          "totalCorrectionMinutes": { "type": "number" },
+          "trueSolarTime": { "type": "string" },
+          "dateShifted": { "type": "boolean" },
+          "trueSolarHourBranch": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+          "utcInstant": { "type": "string", "example": "1995-02-05T01:00:00Z" },
+          "dayOfYear": { "type": "integer", "example": 36 },
+          "explanation": { "$ref": "#/components/schemas/LocalizedText" },
+          "formula": { "$ref": "#/components/schemas/LocalizedText" }
+        }
+      },
+      "CompatibilityResponse": {
+        "type": "object",
+        "properties": {
+          "meta": { "type": "object" },
+          "score": { "type": "integer", "minimum": 0, "maximum": 100, "example": 80 },
+          "grade": { "$ref": "#/components/schemas/LocalizedText" },
+          "summary": { "$ref": "#/components/schemas/LocalizedText" },
+          "tags": { "type": "array", "items": { "$ref": "#/components/schemas/LocalizedText" } },
+          "breakdown": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": { "type": "string" },
+                "label": { "$ref": "#/components/schemas/LocalizedText" },
+                "points": { "type": "number" },
+                "max": { "type": "number" }
+              }
+            }
+          },
+          "relations": {
+            "type": "object",
+            "properties": {
+              "dayMaster": { "type": "object" },
+              "elementComplement": { "type": "object" },
+              "stemHarmonies": { "type": "array", "items": { "type": "object" } },
+              "stemClashes": { "type": "array", "items": { "type": "object" } },
+              "branchSixHarmonies": { "type": "array", "items": { "type": "object" } },
+              "branchThreeHarmonies": { "type": "array", "items": { "type": "object" } },
+              "branchClashes": { "type": "array", "items": { "type": "object" } },
+              "frictionItems": { "type": "array", "items": { "type": "object" } }
+            }
+          },
+          "people": { "type": "object", "description": "Both natal charts summarized (pillars, day master, five elements)" },
+          "disclaimer": { "$ref": "#/components/schemas/LocalizedText" }
+        }
+      },
+      "ZiweiChartResponse": {
+        "type": "object",
+        "properties": {
+          "meta": { "type": "object" },
+          "input": { "type": "object" },
+          "timeCorrection": { "$ref": "#/components/schemas/TimeCorrection" },
+          "chartDate": { "type": "object", "description": "Solar date + iztro timeIndex (0..12) used for the chart" },
+          "lunarDate": { "type": "object" },
+          "fourPillars": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+          "zodiac": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+          "sign": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+          "soulStar": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+          "bodyStar": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+          "fiveElementsClass": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+          "soulPalaceBranch": { "type": "object" },
+          "bodyPalaceBranch": { "type": "object" },
+          "palaces": {
+            "type": "array",
+            "description": "12 palaces (궁) in iztro order",
+            "items": {
+              "type": "object",
+              "properties": {
+                "index": { "type": "integer" },
+                "name": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+                "isSoulPalace": { "type": "boolean" },
+                "isBodyPalace": { "type": "boolean" },
+                "heavenlyStem": { "type": "object" },
+                "earthlyBranch": { "type": "object" },
+                "majorStars": { "type": "array", "items": { "type": "object" } },
+                "minorStars": { "type": "array", "items": { "type": "object" } },
+                "adjectiveStars": { "type": "array", "items": { "type": "object" } },
+                "changsheng12": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+                "decadal": { "type": "object" },
+                "ages": { "type": "array", "items": { "type": "integer" } }
+              }
+            }
+          },
+          "fourTransformations": {
+            "type": "array",
+            "description": "년간 사화 (록·권·과·기)",
+            "items": { "type": "object" }
+          },
+          "notes": { "type": "array", "items": { "$ref": "#/components/schemas/LocalizedText" } }
+        }
+      },
+      "AnnualFortuneResponse": {
+        "type": "object",
+        "properties": {
+          "year": { "type": "integer", "example": 2027 },
+          "ganZhi": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+          "stem": { "type": "object" },
+          "branch": { "type": "object" },
+          "elementRelation": { "$ref": "#/components/schemas/LocalizedText" },
+          "yinYangKo": { "type": "string", "example": "음음" },
+          "liChun": {
+            "type": "object",
+            "properties": {
+              "name": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+              "start": { "$ref": "#/components/schemas/JieQiTime" },
+              "nextLiChun": { "$ref": "#/components/schemas/JieQiTime" }
+            }
+          },
+          "monthlyPillars": {
+            "type": "array",
+            "description": "12 monthly pillars from 寅月 (입춘) to 丑月 (소한)",
+            "items": {
+              "type": "object",
+              "properties": {
+                "month": { "type": "integer" },
+                "ganZhi": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+                "startsAtJieQi": { "$ref": "#/components/schemas/LocalizedHanjaText" },
+                "startsAt": { "$ref": "#/components/schemas/JieQiTime" }
+              }
+            }
+          },
+          "natal": { "type": "object", "description": "Present when `birth` was supplied" },
+          "notes": { "type": "array", "items": { "$ref": "#/components/schemas/LocalizedText" } }
+        }
+      },
+      "JieQiTime": {
+        "type": "object",
+        "properties": {
+          "chinaStandardTime": { "type": "string", "example": "2027-02-04 09:46:18" },
+          "kst": { "type": "string", "example": "2027-02-04 10:46:18 KST (UTC+9)" },
+          "kstIso": { "type": "string", "example": "2027-02-04T10:46:18+09:00" }
+        }
+      },
+      "City": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string", "example": "seoul" },
+          "ko": { "type": "string", "example": "서울" },
+          "en": { "type": "string", "example": "Seoul" },
+          "country": { "type": "string", "example": "KR" },
+          "longitude": { "type": "number", "example": 126.978 },
+          "utcOffsetMinutes": { "type": "integer", "example": 540 }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string" },
+          "details": { "type": "array", "items": { "type": "object" } }
+        }
+      }
+    }
+  }
+}

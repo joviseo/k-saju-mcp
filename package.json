@@ -1,0 +1,76 @@
+{
+  "name": "k-saju-mcp",
+  "version": "0.1.0",
+  "description": "Korean Saju (사주팔자) & Zi Wei Dou Shu (자미두수) MCP server — deterministic, KO/EN/Hanja, true solar time correction, compatibility (궁합), annual fortune. No API key, no LLM.",
+  "license": "MIT",
+  "author": "Joviseo",
+  "homepage": "https://github.com/joviseo/k-saju-mcp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joviseo/k-saju-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/joviseo/k-saju-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "saju",
+    "사주",
+    "사주팔자",
+    "bazi",
+    "four-pillars",
+    "korean-astrology",
+    "ziwei",
+    "자미두수",
+    "zi-wei-dou-shu",
+    "true-solar-time",
+    "진태양시",
+    "compatibility",
+    "궁합",
+    "fortune",
+    "korea"
+  ],
+  "type": "module",
+  "bin": {
+    "k-saju-mcp": "dist/stdio.js"
+  },
+  "main": "dist/stdio.js",
+  "exports": {
+    ".": "./dist/stdio.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "openapi.json",
+    "smithery.yaml",
+    "Dockerfile",
+    "glama.json"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/stdio.js",
+    "start:http": "node dist/http.js",
+    "dev": "tsx src/stdio.ts",
+    "test": "npm run build && node --import tsx --test tests/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepublishOnly": "npm run test",
+    "prepare": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "iztro": "^2.7.1",
+    "lunar-typescript": "^1.8.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}
