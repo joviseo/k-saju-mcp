@@ -19,8 +19,8 @@
       "description": "Local server (`npm run start:http`)"
     },
     {
-      "url": "https://api.sa-ju.co.kr",
-      "description": "Planned hosted endpoint (not yet deployed)"
+      "url": "https://k-saju-mcp-production.up.railway.app",
+      "description": "Hosted endpoint — Railway Free (REST /v1/saju/*, /health, MCP Streamable HTTP at /mcp)"
     }
   ],
   "tags": [
