@@ -12,9 +12,16 @@
  *
  * The REST routes mirror openapi.json and are the intended RapidAPI/self-hosted
  * surface; /mcp is for remote MCP clients (Smithery, Glama, custom hosts).
+ *
+ * RapidAPI proxy secret: when the RAPIDAPI_PROXY_SECRET environment variable is
+ * set, every /v1/* route requires the X-RapidAPI-Proxy-Secret header that the
+ * RapidAPI gateway attaches to proxied calls. /health (and /) stay open for
+ * uptime/platform health checks, and /mcp stays open for direct MCP clients
+ * (Glama, remote MCP hosts) that do not pass through the RapidAPI proxy.
  */
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { timingSafeEqual } from 'node:crypto';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { createMcpServer } from './mcp.js';
 import { ENGINE_INFO, TOOL_NAMES, listCities } from './api.js';
@@ -37,6 +44,21 @@ import { ZodError } from 'zod';
 const PORT = Number(process.env.PORT ?? 8080);
 const HOST = process.env.HOST ?? '0.0.0.0';
 const MAX_BODY_BYTES = 1024 * 1024;
+const RAPIDAPI_PROXY_SECRET = process.env.RAPIDAPI_PROXY_SECRET ?? '';
+
+/**
+ * True when the request carries the RapidAPI proxy secret. Constant-time
+ * comparison; calls are rate-limited per RapidAPI key upstream.
+ */
+function hasValidProxySecret(req: IncomingMessage): boolean {
+  const raw = req.headers['x-rapidapi-proxy-secret'];
+  const provided = Array.isArray(raw) ? raw[0] : raw;
+  if (!provided) return false;
+  const a = Buffer.from(provided);
+  const b = Buffer.from(RAPIDAPI_PROXY_SECRET);
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
 
 function cors(res: ServerResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -172,6 +194,13 @@ const server = createServer((req, res) => {
   const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
   const pathname = url.pathname;
 
+  // RapidAPI gateway check: enforced only when RAPIDAPI_PROXY_SECRET is set.
+  // /health (and /) and /mcp are deliberately exempt (see file header).
+  if (RAPIDAPI_PROXY_SECRET && pathname.startsWith('/v1/') && !hasValidProxySecret(req)) {
+    sendJson(res, 401, { error: 'Unauthorized: missing or invalid X-RapidAPI-Proxy-Secret header' });
+    return;
+  }
+
   if (req.method === 'GET' && (pathname === '/health' || pathname === '/')) {
     sendJson(res, 200, {
       status: 'ok',
@@ -198,5 +227,8 @@ const server = createServer((req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  process.stderr.write(`[k-saju-mcp] HTTP listening on http://${HOST}:${PORT} (MCP: /mcp, REST: /v1/saju/*)\n`);
+  process.stderr.write(
+    `[k-saju-mcp] HTTP listening on http://${HOST}:${PORT} (MCP: /mcp, REST: /v1/saju/*; ` +
+      `RapidAPI proxy secret: ${RAPIDAPI_PROXY_SECRET ? 'required on /v1/*' : 'not set (open)'})\n`,
+  );
 });
