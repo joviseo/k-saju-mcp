@@ -319,6 +319,7 @@
               "annualYear": {
                 "type": "integer",
                 "default": 2027,
+                "example": 2027,
                 "description": "Target year for the annual luck pillar (세운)."
               }
             }
